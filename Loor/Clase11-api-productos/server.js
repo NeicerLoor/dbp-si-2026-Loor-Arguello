@@ -7,69 +7,89 @@ app.use(express.json());
 app.use(express.static('public'));
 // "Base de datos" temporal
 let productos = [
-{ id: 1, nombre: 'Laptop', precio: 850 },
-{ id: 2, nombre: 'Mouse', precio: 15 },
-{ id: 3, nombre: 'Teclado', precio: 25 }
+  { id: 1, nombre: 'Laptop', precio: 850, categoria: 'Computadoras' },
+  { id: 2, nombre: 'Mouse', precio: 15, categoria: 'Accesorios' },
+  { id: 3, nombre: 'Teclado', precio: 25, categoria: 'Accesorios' }
 ];
 let siguienteId = 4;
 // Listar todos los productos
 app.get('/productos', (req, res) => {
-res.json(productos);
+  res.json(productos);
 });
 // Obtener un producto por su id
 app.get('/productos/:id', (req, res) => {
-const id = Number(req.params.id);
-const producto = productos.find(p => p.id === id);
-if (!producto) {
-return res.status(404)
-.json({ error: 'Producto no encontrado' });
-}
-res.json(producto);
+  const id = Number(req.params.id);
+  const producto = productos.find(p => p.id === id);
+  if (!producto) {
+    return res.status(404)
+      .json({ error: 'Producto no encontrado' });
+  }
+  res.json(producto);
 });
 
 app.post('/productos', (req, res) => {
-const { nombre, precio } = req.body;
-if (!nombre || precio === undefined) {
-return res.status(400).json({
-error: 'Nombre y precio son obligatorios'
-});
-}
-const nuevo = {
-id: siguienteId++,
-nombre,
-precio: Number(precio)
-};
-productos.push(nuevo);
-res.status(201).json(nuevo);
+  const { nombre, precio, categoria } = req.body;
+  if (!nombre || precio === undefined) {
+    return res.status(400).json({
+      error: 'Nombre y precio son obligatorios'
+    });
+  }
+  if (typeof precio === 'boolean' || precio === '' || isNaN(Number(precio)) || Number(precio) < 0) {
+    return res.status(400).json({
+      error: 'El precio debe ser un número mayor o igual a 0'
+    });
+  }
+  const nuevo = {
+    id: siguienteId++,
+    nombre,
+    precio: Number(precio),
+    categoria
+  };
+  productos.push(nuevo);
+  res.status(201).json(nuevo);
 });
 
 app.put('/productos/:id', (req, res) => {
-const id = Number(req.params.id);
-const producto = productos.find(p => p.id === id);
-if (!producto) {
-return res.status(404)
-.json({ error: 'Producto no encontrado' });
-}
-const { nombre, precio } = req.body;
-if (nombre !== undefined) producto.nombre = nombre;
-if (precio !== undefined) producto.precio = Number(precio);
-res.json(producto);
+  const id = Number(req.params.id);
+  const producto = productos.find(p => p.id === id);
+  if (!producto) {
+    return res.status(404)
+      .json({ error: 'Producto no encontrado' });
+  }
+  const { nombre, precio, categoria } = req.body;
+  if (precio !== undefined && (typeof precio === 'boolean' || precio === '' || isNaN(Number(precio)) || Number(precio) < 0)) {
+    return res.status(400).json({
+      error: 'El precio debe ser un número mayor o igual a 0'
+    });
+  }
+  if (nombre !== undefined) producto.nombre = nombre;
+  if (precio !== undefined) producto.precio = Number(precio);
+  if (categoria !== undefined) producto.categoria = categoria;
+  res.json(producto);
 });
 
 // Eliminar un producto
 app.delete('/productos/:id', (req, res) => {
-const id = Number(req.params.id);
-const existe = productos.some(p => p.id === id);
-if (!existe) {
-return res.status(404)
-.json({ error: 'Producto no encontrado' });
-}
-productos = productos.filter(p => p.id !== id);
-res.json({ mensaje: 'Producto eliminado' });
+  const id = Number(req.params.id);
+  const existe = productos.some(p => p.id === id);
+  if (!existe) {
+    return res.status(404)
+      .json({ error: 'Producto no encontrado' });
+  }
+  productos = productos.filter(p => p.id !== id);
+  res.json({ mensaje: 'Producto eliminado' });
 });
 
 // Aquí se agregarán las rutas (Partes 2 a 4)
+app.get('/buscar', (req, res) => {
+  const nombre = (req.query.nombre || '').toLowerCase();
+  const resultados = productos.filter(p =>
+    p.nombre.toLowerCase().includes(nombre)
+  );
+  res.json(resultados);
+});
+
 app.listen(PORT, () => {
-console.log(`Servidor en http://localhost:${PORT}`);
+  console.log(`Servidor en http://localhost:${PORT}`);
 });
 
